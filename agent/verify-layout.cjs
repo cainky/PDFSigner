@@ -11,7 +11,7 @@ const { PDFDocument } = require('pdf-lib');
     const doc = await PDFDocument.create();
     doc.addPage([595, 842]).drawText('Synthetic layout review document', { x: 40, y: 750, size: 18 });
     await fs.writeFile(source, await doc.save());
-    const browser = await puppeteer.launch({ headless: true });
+    const browser = await puppeteer.launch({ headless: true, args: process.env.GITHUB_ACTIONS === 'true' ? ['--no-sandbox'] : [] });
     const results = [];
     try {
         const page = await browser.newPage();

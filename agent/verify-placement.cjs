@@ -24,7 +24,7 @@ const { prepareSignature } = require('./signing.cjs');
         const prepared = await prepareSignature({ input_path: input, bundle_path: path.join(dir, `bundle-${i}`), signature: { type: 'text', text }, placements: [{ page: 1, ...box }] });
         inputs.push({ box, bytes: Array.from(await fs.readFile(prepared.preview_path)) });
     }
-    const browser = await puppeteer.launch({ headless: true });
+    const browser = await puppeteer.launch({ headless: true, args: process.env.GITHUB_ACTIONS === 'true' ? ['--no-sandbox'] : [] });
     try {
         const page = await browser.newPage();
         await page.goto('http://localhost:8765/index.html', { waitUntil: 'networkidle0' });

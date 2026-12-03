@@ -4,9 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simple PDF Signer ✍️</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+    <title>PDF Signer</title>
+    <script src="vendor/pdfjs-3.11.174/pdf.min.js"></script>
+    <script src="vendor/pdf-lib-1.17.1/pdf-lib.min.js"></script>
     <link
         href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600&family=Pacifico&family=Dancing+Script&family=Great+Vibes&family=Satisfy&family=Caveat&family=Homemade+Apple&family=Sacramento&family=Allura&family=Tangerine&family=Petit+Formal+Script&family=Alex+Brush&family=Pinyon+Script&family=Bilbo+Swash+Caps&display=swap"
         rel="stylesheet">
@@ -459,8 +459,11 @@
 
         .confirm-signature-btn {
             position: absolute;
-            top: -36px;
+            top: -52px;
             right: 0;
+            width: auto;
+            min-width: 64px;
+            min-height: 44px;
             background: var(--success);
             color: white;
             border: none;
@@ -472,8 +475,11 @@
 
         .cancel-signature-btn {
             position: absolute;
-            top: -36px;
-            right: 70px;
+            top: -52px;
+            right: 76px;
+            width: auto;
+            min-width: 64px;
+            min-height: 44px;
             background: var(--danger);
             color: white;
             border: none;
@@ -855,7 +861,14 @@
                 width: 20px;
             }
         }
+        #mail-panel { margin-top: 16px; padding: 16px; border: 1px solid var(--gray); border-radius: var(--radius); }
+        #mail-panel h2 { font-size: 1rem; margin-bottom: 8px; }
+        #mail-panel p { font-size: 0.85rem; line-height: 1.6; margin: 8px 0; }
+        #mail-panel button { width: 100%; min-height: 44px; white-space: normal; }
+        #mail-panel a { display: inline-flex; align-items: center; min-height: 44px; color: var(--primary); }
+        #mail-panel[hidden] { display: none; }
     </style>
+    <link rel="stylesheet" href="ui.css">
 </head>
 
 <body>
@@ -863,29 +876,30 @@
         <a href="https://cainky.github.io/" class="brand">Kyle Cain</a>
         <div class="nav-links">
             <a href="https://cainky.github.io/#projects" class="nav-link">Projects</a>
-            <a href="https://github.com/cainky" target="_blank" rel="noopener" class="github-link">
+            <a href="https://github.com/cainky" target="_blank" rel="noopener" class="github-link" aria-label="GitHub profile">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
             </a>
         </div>
     </nav>
-    <div class="container" style="padding-top: 60px;">
+    <div class="container">
         <header>
-            <h1>Simple PDF Signer ✍️</h1>
-            <p class="subtitle">Add your signature to any PDF document</p>
+            <h1>PDF Signer</h1>
+            <p class="subtitle">Upload a PDF, place your signature, and save a copy.</p>
+            <p class="privacy-note">Signing stays in your browser. Mailing is optional.</p>
             <div class="stepper">
                 <div class="step active" data-step="1">
                     <div class="step-number">1</div>
-                    <span class="step-label">Upload PDF</span>
+                    <span class="step-label">Upload</span>
                 </div>
                 <div class="step-connector"></div>
                 <div class="step" data-step="2">
                     <div class="step-number">2</div>
-                    <span class="step-label">Create Signature</span>
+                    <span class="step-label">Sign</span>
                 </div>
                 <div class="step-connector"></div>
                 <div class="step" data-step="3">
                     <div class="step-number">3</div>
-                    <span class="step-label">Place & Save</span>
+                    <span class="step-label">Save</span>
                 </div>
             </div>
         </header>
@@ -950,8 +964,10 @@
                     </svg>
                     Create Signature
                 </div>
-                <input type="text" id="signature-input" placeholder="Type your name here..."
+                <label class="field-label" for="signature-input">Your name</label>
+                <input type="text" id="signature-input" placeholder="Type your name"
                     aria-label="Signature text">
+                <label class="field-label" for="font-selector">Signature style</label>
                 <select id="font-selector" aria-label="Font style">
                     <option value="Dancing Script">Dancing Script</option>
                     <option value="Great Vibes">Great Vibes</option>
@@ -997,6 +1013,19 @@
                 </svg>
                 Save Signed PDF
             </button>
+            <section id="mail-panel" hidden aria-labelledby="mail-title">
+                <h2 id="mail-title">Signed PDF ready</h2>
+                <a id="signed-download" download="signed_document.pdf">Download signed PDF again</a>
+                <p>Need a paper copy mailed? This shares your signed PDF with Websystems mailer in Canada. Review the address, price and terms before paying.</p>
+                <p>Up to 5 pages, 4 MB, A4 or smaller. Black and white printing. Check any required delivery method and deadline yourself.</p>
+                <button id="mail-btn" type="button">Mail this by Registered Mail</button>
+                <p id="mail-status" role="status" aria-live="polite"></p>
+                <details>
+                    <summary>Manual upload and privacy</summary>
+                    <a href="https://mailer.websystems.co/" target="_blank" rel="noopener noreferrer">Open mailer to upload manually</a>
+                    <p>We count signed exports and mail-button clicks as daily totals, without document details or visitor IDs. Browser privacy opt-outs are respected.</p>
+                </details>
+            </section>
         </aside>
 
         <main class="main-content">
@@ -1027,8 +1056,8 @@
                         <line x1="12" y1="18" x2="12" y2="12"></line>
                         <line x1="9" y1="15" x2="15" y2="15"></line>
                     </svg>
-                    <h3>No PDF loaded</h3>
-                    <p>Upload a PDF document to get started</p>
+                    <h3>Your document appears here</h3>
+                    <p>Choose a PDF to preview its pages and place your signature.</p>
                 </div>
                 <canvas id="pdf-canvas"></canvas>
                 <div class="cursor-stamp" id="cursor-stamp">🖋️</div>
@@ -1036,12 +1065,13 @@
         </main>
     </div>
 
-    <div class="status-message" id="status-message"></div>
+    <div class="status-message" id="status-message" role="status" aria-live="polite" aria-atomic="true"></div>
 
+    <script src="mail-handoff.js"></script>
     <script>
         // Set up PDF.js worker
         pdfjsLib.GlobalWorkerOptions.workerSrc =
-            'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+            new URL('vendor/pdfjs-3.11.174/pdf.worker.min.js', document.baseURI).href;
 
         // DOM elements
         const fileInput = document.getElementById('file-input');
@@ -1069,6 +1099,8 @@
         let totalPages = 0;
         let originalPdfBytes = null;
         let pdfLibDoc = null;
+        let documentRevision = 0;
+        let loadRequest = 0;
         let signatureCoords = {}; // { pageNumber: [{x, y, text, font}] }
         let isDocumentEncrypted = false;
         let scale = 1.5; // Default scale for rendering PDFs
@@ -1152,7 +1184,6 @@
             const connectors = document.querySelectorAll('.step-connector');
 
             const hasPdf = pdfDoc !== null;
-            const hasSignature = signatureInput.value.trim().length > 0;
             const hasPlacedSignatures = Object.values(signatureCoords).some(arr => arr.length > 0);
 
             // Step 1: Upload PDF
@@ -1165,7 +1196,7 @@
 
             // Step 2: Create Signature
             steps[1].classList.remove('active', 'completed');
-            if (hasPdf && hasSignature) {
+            if (hasPdf && hasPlacedSignatures) {
                 steps[1].classList.add('completed');
             } else if (hasPdf) {
                 steps[1].classList.add('active');
@@ -1173,9 +1204,9 @@
 
             // Step 3: Place & Save
             steps[2].classList.remove('active', 'completed');
-            if (hasPdf && hasSignature && hasPlacedSignatures) {
+            if (hasPdf && hasPlacedSignatures && !document.querySelector('#mail-panel').hidden) {
                 steps[2].classList.add('completed');
-            } else if (hasPdf && hasSignature) {
+            } else if (hasPdf && hasPlacedSignatures) {
                 steps[2].classList.add('active');
             }
 
@@ -1184,8 +1215,12 @@
                 connectors[0].style.background = hasPdf ? 'var(--success)' : 'var(--gray)';
             }
             if (connectors[1]) {
-                connectors[1].style.background = (hasPdf && hasSignature) ? 'var(--success)' : 'var(--gray)';
+                connectors[1].style.background = (hasPdf && hasPlacedSignatures) ? 'var(--success)' : 'var(--gray)';
             }
+            steps.forEach(step => {
+                if (step.classList.contains('active')) step.setAttribute('aria-current', 'step');
+                else step.removeAttribute('aria-current');
+            });
         }
 
         // Update empty state and canvas visibility
@@ -1237,7 +1272,6 @@
             if (files.length > 0) {
                 const file = files[0];
                 if (file.type === 'application/pdf') {
-                    updateFileName(file.name);
                     await loadPdf(file);
                 } else {
                     showStatus('Please drop a PDF file', 3000);
@@ -1261,74 +1295,60 @@
             signaturePreview.style.fontFamily = fontSelector.value;
         }
 
-        // Load PDF file
+        // Prepare a replacement in isolation. A failed or superseded load must
+        // leave the current document, signatures and signed download intact.
         async function loadPdf(file) {
+            const request = ++loadRequest;
+            let candidate = null;
             try {
                 showStatus('Loading document...');
-                originalPdfBytes = new Uint8Array(await file.arrayBuffer());
-
-                // First load with PDF.js for display purposes
-                try {
-                    const loadingTask = pdfjsLib.getDocument({
-                        data: originalPdfBytes,
-                        enableXfa: true,  // Enable XFA form support for government forms
-                        isEvalSupported: false,  // Security: disable eval
-                        useSystemFonts: true  // Better font rendering
-                    });
-                    pdfDoc = await loadingTask.promise;
-                    totalPages = pdfDoc.numPages;
-                    currentPage = 1;
-                } catch (e) {
-                    console.error("PDF.js loading error:", e);
-                    let errorMsg = 'Error: Could not load the PDF for viewing.';
-                    if (e.message && e.message.includes('password')) {
-                        errorMsg = 'Error: This PDF is password-protected. Please unlock it first.';
-                    } else if (e.message && e.message.includes('XFA')) {
-                        errorMsg = 'Error: This PDF uses XFA forms which are not fully supported.';
-                    }
-                    showStatus(errorMsg, 5000);
+                const bytes = new Uint8Array(await file.arrayBuffer());
+                candidate = await pdfjsLib.getDocument({
+                    data: bytes.slice(),
+                    enableXfa: true,
+                    isEvalSupported: false,
+                    useSystemFonts: true
+                }).promise;
+                // XFA-only content is supplied as an HTML layer by PDF.js and
+                // is absent from this application's canvas-only export.
+                if (candidate.isPureXfa) throw new Error('UNSUPPORTED_XFA_ONLY');
+                const prepared = await PDFLib.PDFDocument.create();
+                for (let i = 1; i <= candidate.numPages; i++) {
+                    const page = await candidate.getPage(i);
+                    const viewport = page.getViewport({ scale: 1 });
+                    prepared.addPage([viewport.width, viewport.height]);
+                }
+                if (request !== loadRequest) {
+                    await candidate.destroy();
                     return;
                 }
-
-                // Now load with PDF-Lib for modification
-                try {
-                    // Create a new PDF document and copy pages from the original
-                    const pdfJsDoc = await PDFLib.PDFDocument.create();
-
-                    // For each page in the original document
-                    for (let i = 1; i <= totalPages; i++) {
-                        // Get page dimensions from PDF.js
-                        const page = await pdfDoc.getPage(i);
-                        const viewport = page.getViewport({
-                            scale: 1
-                        });
-
-                        // Add a blank page with the same dimensions
-                        const newPage = pdfJsDoc.addPage([viewport.width, viewport.height]);
-
-                        // We'll add signatures to this blank page
-                    }
-
-                    pdfLibDoc = pdfJsDoc;
-                    renderPage(currentPage);
-                    updateButtonStates(true);
-                    updateEmptyState(true);
-                    updateStepper();
-
-                    // Check for XFA forms and warn user
-                    if (pdfDoc._pdfInfo && pdfDoc._pdfInfo.IsXFAPresent) {
-                        showStatus('XFA form detected - some fields may not display correctly', 4000);
-                    } else {
-                        showStatus('Document prepared for signing', 3000);
-                    }
-                } catch (e) {
-                    console.error('Error with PDF-Lib:', e);
-                    showStatus('Error: Could not prepare the PDF for editing.', 5000);
-                    return;
-                }
-            } catch (e) {
-                console.error('Error loading PDF:', e);
-                showStatus('Error: Could not load the PDF file.', 5000);
+                if (isStampingMode) stampBtn.click();
+                window.signedMail.invalidate();
+                documentRevision++;
+                signatureCoords = {};
+                pageViewports = {};
+                originalPdfBytes = bytes;
+                pdfDoc = candidate;
+                pdfLibDoc = prepared;
+                totalPages = candidate.numPages;
+                currentPage = 1;
+                updateFileName(file.name);
+                renderPage(currentPage);
+                updateButtonStates(true);
+                updateEmptyState(true);
+                updateStepper();
+                showStatus(candidate._pdfInfo?.IsXFAPresent
+                    ? 'XFA form detected - some fields may not display correctly'
+                    : 'Document prepared for signing', 4000);
+            } catch (error) {
+                if (candidate && candidate !== pdfDoc) await candidate.destroy().catch(() => {});
+                if (request !== loadRequest) return;
+                const message = String(error?.message || '');
+                showStatus(message === 'UNSUPPORTED_XFA_ONLY'
+                    ? 'This XFA-only form cannot be rendered safely here. Print a copy to PDF in your PDF viewer, check its fields, then upload that copy. Your previous document is unchanged.'
+                    : message.toLowerCase().includes('password')
+                    ? 'Error: This PDF is password-protected. Please unlock it first.'
+                    : 'Error: Could not load the PDF. Your previous document and signed download are unchanged.', 10000);
             }
         }
 
@@ -1404,6 +1424,17 @@
 
 
 
+        function fitPlacementText(overlay) {
+            const text = overlay.querySelector('.signature-text');
+            const context = document.createElement('canvas').getContext('2d');
+            context.font = `100px ${getComputedStyle(text).fontFamily}`;
+            const metrics = context.measureText(text.textContent);
+            const width = Math.max(metrics.width, metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight, 1);
+            const height = Math.max(metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent, 1);
+            const size = 100 * Math.min((overlay.clientWidth - 8) / width, (overlay.clientHeight - 8) / height);
+            overlay.style.fontSize = text.style.fontSize = `${Math.max(1, size)}px`;
+        }
+
         // Draw signatures on the current page
         async function drawStamps() {
             const viewport = pageViewports[currentPage];
@@ -1457,7 +1488,6 @@
         fileInput.addEventListener('change', async e => {
             const file = e.target.files[0];
             if (!file) return;
-            updateFileName(file.name);
             await loadPdf(file);
         });
 
@@ -1516,7 +1546,10 @@
                     </svg>
                     Cancel Signature
                 `;
-                showStatus('🖋️ Click on the document to place your signature');
+                showStatus('Click on the document to place your signature');
+                if (window.matchMedia('(max-width: 1023px)').matches) {
+                    document.querySelector('.main-content').scrollIntoView({ block: 'start' });
+                }
             } else {
                 cursorStamp.style.display = 'none';
                 canvasContainer.classList.remove('stamping-mode');
@@ -1532,6 +1565,7 @@
                 if (activePlacement) {
                     document.querySelector('.canvas-container').removeChild(activePlacement);
                     activePlacement = null;
+                    window.signedMail.setPendingPlacement(false);
                 }
             }
         });
@@ -1572,14 +1606,7 @@
             overlay.appendChild(signatureSpan);
 
             // Delay font size adjustment until the DOM updates
-            requestAnimationFrame(() => {
-                const overlayHeightPx = overlay.offsetHeight;
-                const scalingFactor = calculateFontScalingFactor(fontSelector.value);
-                const fontSize = overlayHeightPx / scalingFactor;
-
-                overlay.style.fontSize = `${fontSize * scalingFactor}px`;
-                signatureSpan.style.fontSize = `${fontSize * scalingFactor}px`;
-            });
+            requestAnimationFrame(() => fitPlacementText(overlay));
 
             // Add resize handle
             const resizeHandle = document.createElement('div');
@@ -1612,9 +1639,12 @@
                 const signatureText = signatureSpan.textContent;
 
                 // Calculate font size for PDF (unscaled)
-                const overlayHeightPx = overlayRect.height;
-                const pdfFontSize = (overlayHeightPx / canvasRect.height) * (viewport.height / scale);
+                fitPlacementText(overlay);
+                const fontSizePx = parseFloat(getComputedStyle(signatureSpan).fontSize);
+                const pdfFontSize = (fontSizePx / canvasRect.height) * (viewport.height / scale);
 
+                window.signedMail.invalidate();
+                documentRevision++;
                 signatureCoords[currentPage].push({
                     x: pdfX,
                     y: pdfY,
@@ -1625,9 +1655,11 @@
 
                 document.querySelector('.canvas-container').removeChild(overlay);
                 activePlacement = null;
+                if (isStampingMode) stampBtn.click();
                 await drawStamps();
                 updateStepper();
-                showStatus('Signature placed!');
+                saveBtn.focus({ preventScroll: true });
+                showStatus('Signature placed. Save your PDF when ready.');
             });
 
             overlay.appendChild(confirmBtn);
@@ -1640,6 +1672,7 @@
                 e.stopPropagation();
                 document.querySelector('.canvas-container').removeChild(overlay);
                 activePlacement = null;
+                window.signedMail.setPendingPlacement(false);
             });
             overlay.appendChild(cancelBtn);
 
@@ -1650,6 +1683,7 @@
             // Add to canvas container
             document.querySelector('.canvas-container').appendChild(overlay);
             activePlacement = overlay;
+            window.signedMail.setPendingPlacement(true);
         });
 
         function startDrag(e) {
@@ -1724,20 +1758,14 @@
             overlay.style.width = `${width}px`;
             overlay.style.height = `${height}px`;
 
-            // Set font size as a percentage of height
-            const scalingFactor = calculateFontScalingFactor(fontSelector.value);
-            const fontSize = height / scalingFactor; // PDF font size equivalent
-            overlay.style.fontSize = `${fontSize * scalingFactor}px`; // For visual preview
-
-            const signatureSpan = overlay.querySelector('.signature-text');
-            if (signatureSpan) {
-                signatureSpan.style.fontSize = `${fontSize * scalingFactor}px`;
-            }
+            fitPlacementText(overlay);
         }
 
 
         clearBtn.addEventListener('click', () => {
             if (signatureCoords[currentPage] && signatureCoords[currentPage].length > 0) {
+                window.signedMail.invalidate();
+                documentRevision++;
                 signatureCoords[currentPage] = [];
                 renderPage(currentPage);
                 updateStepper();
@@ -1858,11 +1886,20 @@
 
         // Replace the saveBtn event listener with this version
         saveBtn.addEventListener('click', async () => {
+            if (activePlacement) {
+                showStatus('Confirm or cancel the pending signature before saving.', 5000);
+                return;
+            }
             if (!pdfDoc || !pdfLibDoc) {
                 showStatus('No document loaded');
                 return;
             }
 
+            const exportRevision = documentRevision;
+            const exportDocument = pdfDoc;
+            const exportPageCount = totalPages;
+            const exportSignatures = JSON.parse(JSON.stringify(signatureCoords));
+            saveBtn.disabled = true;
             const hideLoading = showLoading('Creating signed PDF');
 
             try {
@@ -1870,9 +1907,9 @@
                 const outputPdf = await PDFLib.PDFDocument.create();
 
                 // For each page in the document
-                for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
+                for (let pageNum = 1; pageNum <= exportPageCount; pageNum++) {
                     // Get page dimensions from PDF.js
-                    const jsPage = await pdfDoc.getPage(pageNum);
+                    const jsPage = await exportDocument.getPage(pageNum);
                     const viewport = jsPage.getViewport({
                         scale: 1
                     });
@@ -1913,8 +1950,8 @@
                     });
 
                     // Add signatures if there are any for this page
-                    if (signatureCoords[pageNum]) {
-                        for (const sig of signatureCoords[pageNum]) {
+                    if (exportSignatures[pageNum]) {
+                        for (const sig of exportSignatures[pageNum]) {
                             try {
                                 // Render signature as image (guarantees font appears correctly)
                                 const sigImage = await renderSignatureToImage(sig.text, sig.font, sig.size);
@@ -1932,7 +1969,7 @@
                                 });
 
                             } catch (e) {
-                                console.error('Error adding signature:', e);
+                                throw new Error('A signature could not be added. Please try saving again.');
                             }
                         }
                     }
@@ -1940,6 +1977,12 @@
 
                 // Save the PDF
                 const pdfBytes = await outputPdf.save();
+                if (activePlacement) {
+                    throw new Error('Confirm or cancel the pending signature before saving.');
+                }
+                if (documentRevision !== exportRevision) {
+                    throw new Error('Document changed while saving. Save again to export the current version.');
+                }
                 const blob = new Blob([pdfBytes], {
                     type: 'application/pdf'
                 });
@@ -1947,13 +1990,18 @@
                 link.href = URL.createObjectURL(blob);
                 link.download = 'signed_document.pdf';
                 link.click();
+                setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+                window.signedMail.complete(blob, exportPageCount, Object.values(exportSignatures).some(items => items.length > 0));
+                updateStepper();
 
                 hideLoading();
                 showStatus('PDF saved successfully!');
             } catch (e) {
                 hideLoading();
-                console.error('Error saving PDF:', e);
+                console.error('PDF export failed');
                 showStatus('Error: Could not save the PDF. ' + e.message, 5000);
+            } finally {
+                saveBtn.disabled = false;
             }
         });
 

@@ -3,9 +3,13 @@
   "version": "1.0.0",
   "description": "A dead-simple, browser-based PDF signing tool.",
   "main": "index.js",
+  "bin": {
+    "pdfsigner-agent": "bin/pdfsigner-agent.cjs"
+  },
   "scripts": {
-    "test": "node test.js",
-    "serve": "python -m http.server 8765"
+    "test": "npm run test:agent && node test.js && node agent/verify-placement.cjs && node agent/verify-layout.cjs",
+    "serve": "python -m http.server 8765",
+    "test:agent": "node --test agent/test/signing.test.cjs agent/test/interfaces.test.cjs"
   },
   "repository": {
     "type": "git",
@@ -18,8 +22,13 @@
     "url": "https://github.com/cainky/PDFSigner/issues"
   },
   "homepage": "https://github.com/cainky/PDFSigner#readme",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "pdf-lib": "^1.17.1"
+  },
   "devDependencies": {
-    "pdf-lib": "^1.17.1",
     "puppeteer": "^24.43.1"
   }
 }

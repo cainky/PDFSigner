@@ -1,0 +1,2 @@
+# Vendored library and license hashes must survive Windows checkouts unchanged.
+vendor/** -text

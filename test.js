@@ -75,6 +75,18 @@ async function runTests() {
         });
 
         const page = await browser.newPage();
+        await page.setRequestInterception(true);
+        const remoteScripts = [];
+        page.on('request', request => {
+            if (request.resourceType() === 'script' && new URL(request.url()).origin !== 'http://localhost:8765') {
+                remoteScripts.push(request.url());
+                return request.abort();
+            }
+            if (request.url() === 'https://mailer.websystems.co/api/pdfsigner/events') {
+                return request.respond({ status: 204, headers: { 'Access-Control-Allow-Origin': 'http://localhost:8765' } });
+            }
+            return request.continue();
+        });
 
         // Collect console messages
         const consoleLogs = [];
@@ -90,7 +102,7 @@ async function runTests() {
 
         // Check for JavaScript errors
         const jsErrors = errors.filter(e => !e.includes('favicon'));
-        if (jsErrors.length > 0) {
+        if (jsErrors.length > 0 || remoteScripts.length > 0) {
             console.log('  FAILED - JavaScript errors:', jsErrors);
             testsFailed++;
         } else {
@@ -281,10 +293,9 @@ async function runTests() {
         console.log('\nTEST 12: Save PDF functionality');
 
         // Set up download handling
-        const downloadPath = path.join(__dirname, 'downloads');
-        if (!fs.existsSync(downloadPath)) {
-            fs.mkdirSync(downloadPath);
-        }
+        // A fresh per-run directory prevents an old download from satisfying
+        // this check when the current export fails.
+        const downloadPath = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'pdfsigner-test-'));
 
         const client = await page.target().createCDPSession();
         await client.send('Page.setDownloadBehavior', {
@@ -312,23 +323,41 @@ async function runTests() {
             const savedPdf = await PDFLib.PDFDocument.load(savedPdfBytes);
             const pages = savedPdf.getPages();
 
-            if (pages.length === 1) {
-                // Check that something was drawn on the page (the page has content)
+            const pageImages = pages[0]?.node.Resources()?.lookup(PDFLib.PDFName.of('XObject'), PDFLib.PDFDict);
+            if (pages.length === 1 && pageImages && pageImages.keys().length >= 2) {
+                // The rasterized background alone is not a signed export. Require
+                // a separately embedded signature image as well.
                 const page = pages[0];
                 const { width, height } = page.getSize();
                 console.log(`  PDF page size: ${width} x ${height}`);
-                console.log('  PASSED - Saved PDF has correct page structure');
+                console.log('  PASSED - Saved PDF contains the page background and a signature image');
                 testsPassed++;
+                if (process.env.MAILER_BASE) {
+                    const base = new URL(process.env.MAILER_BASE);
+                    if (!['localhost', '127.0.0.1'].includes(base.hostname)) throw new Error('Quote integration requires a local mailer');
+                    const form = new FormData();
+                    form.append('pdf', new Blob([savedPdfBytes], { type: 'application/pdf' }), 'signed_document.pdf');
+                    form.append('service_level', 'registered');
+                    const response = await fetch(`${base.origin}/mailer/api/orders/quote`, { method: 'POST', body: form });
+                    const quote = await response.json();
+                    if (response.ok && quote.pageCount === 1 && Number.isSafeInteger(quote.amount_cents) && quote.amount_cents > 0) {
+                        testsPassed++;
+                        console.log('  PASSED - Real local mailer quote API accepts the actual signed export for Registered');
+                    } else {
+                        testsFailed++;
+                        console.log('  FAILED - Real local mailer quote API rejected the signed export');
+                    }
+                }
             } else {
-                console.log(`  FAILED - Expected 1 page, got ${pages.length}`);
+                console.log(`  FAILED - Expected one page with a signature image, got ${pages.length} page(s), ${pageImages?.keys().length || 0} image resources`);
                 testsFailed++;
             }
 
             // Clean up
             fs.unlinkSync(path.join(downloadPath, pdfFile));
         } else {
-            console.log('  PASSED - Save initiated (download may be blocked in headless)');
-            testsPassed++;
+            console.log('  FAILED - No PDF was downloaded by the current export');
+            testsFailed++;
         }
 
         // Cleanup downloads folder
@@ -350,7 +379,9 @@ async function runTests() {
 
         // Re-query canvas element (previous reference may be stale)
         const canvas2 = await page.$('#pdf-canvas');
-        await canvas2.scrollIntoView();
+        // The completion panel can move the canvas below the fold. Keep the
+        // tested point in the viewport even when the PDF is taller than it.
+        await canvas2.evaluate(el => el.scrollIntoView({ block: 'start' }));
         await new Promise(r => setTimeout(r, 300));
 
         const canvasBox2 = await canvas2.boundingBox();
@@ -698,6 +729,88 @@ async function runTests() {
         if (fs.existsSync(invalidFile)) {
             fs.unlinkSync(invalidFile);
         }
+
+        console.log('\nTEST 26: Failed replacement preserves signatures and signed download');
+        const preserved = await page.evaluate(async () => {
+            signatureCoords = { 1: [{ x: 200, y: 200, text: 'Test Signature', font: 'Great Vibes', size: 24 }] };
+            window.signedMail.complete(new Blob(['%PDF-retained']), 1, true);
+            const before = { doc: pdfDoc, coords: JSON.stringify(signatureCoords), url: document.querySelector('#signed-download').href, revision: documentRevision };
+            await loadPdf(new File(['not a PDF'], 'broken.pdf', { type: 'application/pdf' }));
+            return pdfDoc === before.doc && JSON.stringify(signatureCoords) === before.coords && documentRevision === before.revision &&
+                !document.querySelector('#mail-panel').hidden && document.querySelector('#signed-download').href === before.url &&
+                await (await fetch(before.url)).text() === '%PDF-retained';
+        });
+        if (preserved) { testsPassed++; console.log('  PASSED - Failed load preserved document, signatures and download'); }
+        else { testsFailed++; console.log('  FAILED - Failed load changed the current document'); }
+
+        console.log('\nTEST 27: Edits during export cannot publish a stale signed PDF');
+        await page.evaluate(() => {
+            window.signedMail.invalidate();
+            const original = renderSignatureToImage;
+            renderSignatureToImage = async (...args) => {
+                clearBtn.click();
+                renderSignatureToImage = original;
+                return original(...args);
+            };
+            saveBtn.click();
+        });
+        await page.waitForFunction(() => !document.querySelector('#save-btn').disabled && document.querySelector('#status-message').textContent.includes('Document changed while saving'));
+        if (await page.$eval('#mail-panel', el => el.hidden)) { testsPassed++; console.log('  PASSED - Concurrent edits abort export and do not offer a stale PDF'); }
+        else { testsFailed++; console.log('  FAILED - Stale PDF offered after concurrent edit'); }
+
+        console.log('\nTEST 28: A slower earlier upload cannot replace the latest selection');
+        const latestWins = await page.evaluate(async () => {
+            const bytes = await (await fetch('/test.pdf')).arrayBuffer();
+            let resolveEarlier;
+            const delayed = new Promise(resolve => { resolveEarlier = resolve; });
+            const revision = documentRevision;
+            const earlier = loadPdf({ name: 'earlier.pdf', arrayBuffer: () => delayed });
+            await loadPdf(new File([bytes], 'latest.pdf', { type: 'application/pdf' }));
+            const latest = pdfDoc;
+            resolveEarlier(bytes);
+            await earlier;
+            return pdfDoc === latest && documentRevision === revision + 1 && fileNameDisplay.textContent === 'latest.pdf';
+        });
+        if (latestWins) { testsPassed++; console.log('  PASSED - Only the latest successful selection becomes active'); }
+        else { testsFailed++; console.log('  FAILED - Earlier load replaced the latest selection'); }
+
+        console.log('\nTEST 29: Save requires confirmation of the visible pending signature');
+        const pendingBlocked = await page.evaluate(async () => {
+            window.signedMail.complete(new Blob(['%PDF-prior']), 1, true);
+            const previous = document.querySelector('#signed-download').href;
+            if (!isStampingMode) stampBtn.click();
+            const rect = pdfCanvas.getBoundingClientRect();
+            pdfCanvas.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: rect.left + 150, clientY: rect.top + 150 }));
+            if (!activePlacement) return false;
+            saveBtn.click();
+            const blocked = !saveBtn.disabled && statusMessage.textContent.includes('Confirm or cancel') && !!activePlacement && document.querySelector('#mail-btn').disabled;
+            document.querySelector('.cancel-signature-btn').click();
+            return blocked && !document.querySelector('#mail-btn').disabled && document.querySelector('#signed-download').href === previous && await (await fetch(previous)).text() === '%PDF-prior';
+        });
+        if (pendingBlocked) { testsPassed++; console.log('  PASSED - Save keeps placement visible and asks for confirmation'); }
+        else { testsFailed++; console.log('  FAILED - Save started without confirming the visible pending signature'); }
+
+        console.log('\nTEST 30: Placement started during export cannot be silently omitted');
+        await page.evaluate(() => {
+            signatureCoords = { 1: [{ x: 200, y: 200, text: 'Test Signature', font: 'Great Vibes', size: 24 }] };
+            const original = renderSignatureToImage;
+            renderSignatureToImage = async (...args) => {
+                renderSignatureToImage = original;
+                if (!isStampingMode) stampBtn.click();
+                const rect = pdfCanvas.getBoundingClientRect();
+                pdfCanvas.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: rect.left + 150, clientY: rect.top + 150 }));
+                return original(...args);
+            };
+            saveBtn.click();
+        });
+        await page.waitForFunction(() => !document.querySelector('#save-btn').disabled);
+        const latePlacementBlocked = await page.evaluate(() => {
+            const blocked = !!activePlacement && document.querySelector('#mail-btn').disabled && statusMessage.textContent.includes('Confirm or cancel');
+            document.querySelector('.cancel-signature-btn')?.click();
+            return blocked;
+        });
+        if (latePlacementBlocked) { testsPassed++; console.log('  PASSED - Placement during rendering aborts export and keeps the old mail action disabled'); }
+        else { testsFailed++; console.log('  FAILED - Export published while a new signature was awaiting confirmation'); }
 
         // Summary
         console.log('\n--- Test Summary ---');
